@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Party Cam Gallery</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        background: #1a1a1a;
+        color: #fff;
+        margin: 0;
+        padding: 20px;
+      }
+      h1 {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+
+      .card {
+        background: #2a2a2a;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        transition: transform 0.2s;
+      }
+
+      .card:hover {
+        transform: scale(1.02);
+      }
+
+      img {
+        width: 100%;
+        height: auto;
+        display: block;
+        image-rendering: pixelated; /* Keeps that retro look crisp */
+      }
+
+      .meta {
+        padding: 10px;
+        font-size: 0.8em;
+        color: #888;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>📸 Live Party Gallery</h1>
+    <div id="gallery" class="gallery"></div>
+
+    <script>
+      const gallery = document.getElementById("gallery");
+      let currentImages = new Set();
+
+      async function refresh() {
+        try {
+          const res = await fetch("/gallery/data");
+          if (res.status === 401) window.location.reload(); // Trigger auth prompt
+          const images = await res.json();
+
+          // Simple diffing to avoid reloading existing images
+          images.forEach((img) => {
+            if (!currentImages.has(img)) {
+              addCard(img);
+              currentImages.add(img);
+            }
+          });
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function addCard(filename) {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+                <a href="/gallery/img/${filename}" target="_blank">
+                    <img src="/gallery/img/${filename}" loading="lazy" alt="Party Photo">
+                </a>
+                <div class="meta">${filename
+                  .replace("capture_", "")
+                  .replace(".png", "")
+                  .replace("_", " ")}</div>
+            `;
+        // Prepend to show new ones at top
+        gallery.prepend(div);
+      }
+
+      // Initial load and poll every 5 seconds
+      refresh();
+      setInterval(refresh, 5000);
+    </script>
+  </body>
+</html>
